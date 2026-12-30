@@ -1,7 +1,7 @@
 """Pisama Agent SDK Integration.
 
 Thin, forever-forwarding shim over :mod:`pisama.agents` (part of the
-``pisama`` base package, ``pip install pisama>=0.6.0``). The
+``pisama`` base package, ``pip install pisama>=0.8.1``). The
 implementation that used to live in this distribution moved to
 ``pisama-python`` as of pisama-agent-sdk 0.4.0; every module here now
 re-exports its ``pisama.agents`` equivalent under the original import
@@ -12,10 +12,15 @@ keeps working without change. See ``pisama.agents`` (in the
 docstrings.
 
 Quick Start (passive monitoring):
+    from claude_agent_sdk import ClaudeAgentOptions, HookMatcher
     from pisama_agent_sdk import pre_tool_use_hook, post_tool_use_hook
 
-    agent.hooks.pre_tool_use = pre_tool_use_hook
-    agent.hooks.post_tool_use = post_tool_use_hook
+    options = ClaudeAgentOptions(
+        hooks={
+            "PreToolUse": [HookMatcher(hooks=[pre_tool_use_hook])],
+            "PostToolUse": [HookMatcher(hooks=[post_tool_use_hook])],
+        }
+    )
 
 Agent Self-Check (active verification):
     from pisama_agent_sdk import check
@@ -28,11 +33,13 @@ Agent Self-Check (active verification):
         # Revise output based on result["issues"]
 
 Claude Agent SDK Custom Tool:
+    from claude_agent_sdk import ClaudeAgentOptions, SdkMcpTool, create_sdk_mcp_server
     from pisama_agent_sdk import create_check_tool
-    from claude_agent_sdk import ClaudeAgentOptions
 
+    server = create_sdk_mcp_server("pisama", tools=[SdkMcpTool(**create_check_tool())])
     options = ClaudeAgentOptions(
-        custom_tools=[create_check_tool()],
+        mcp_servers={"pisama": server},
+        allowed_tools=["mcp__pisama__pisama_check"],
     )
 """
 
@@ -46,7 +53,7 @@ Claude Agent SDK Custom Tool:
 # package's version. Keep this literal in lockstep with `[project]
 # version` in pyproject.toml -- the `package` CI job asserts they match
 # on every build.
-__version__ = "0.4.1"
+__version__ = "0.4.2"
 
 # Hook functions (primary API)
 # ATIF (Harbor) trajectory analysis

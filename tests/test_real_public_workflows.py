@@ -59,7 +59,7 @@ async def test_real_bridge_blocks_a_repeated_captured_harbor_tool_call() -> None
     bridge = DetectionBridge(config=config, session_mgr=SessionManager())
 
     results = []
-    for index in range(5):
+    for index in range(6):
         results.append(
             await bridge.analyze_pre_tool(
                 {
@@ -71,14 +71,20 @@ async def test_real_bridge_blocks_a_repeated_captured_harbor_tool_call() -> None
             )
         )
 
-    # The captured shell call also triggers approval-bypass guidance at 40.
-    assert results[0].severity == 40
-    assert results[2].severity >= 40
-    assert results[2].should_block is True
-    assert results[2].severity >= 60
-    assert "repeated 3x" in results[2].issues[0]
-    assert results[-1].issues == ["Session is blocked due to previous violations"]
-    assert bridge.sessions.is_blocked("harbor-context-summarization")
+    # The fifth identical call is refused, and so is the same call after it.
+    assert [r.should_block for r in results] == [False] * 4 + [True] * 2
+    assert "repeated 5x" in results[4].issues[0]
+
+    # The agent can still do something else.
+    other = await bridge.analyze_pre_tool(
+        {
+            "tool_name": tool_name,
+            "tool_input": {"command": "git status"},
+            "session_id": "harbor-context-summarization",
+        },
+        "captured-call-other",
+    )
+    assert not other.should_block
 
 
 @pytest.mark.asyncio
@@ -182,7 +188,7 @@ async def test_function_hooks_process_captured_calls_through_configured_bridge()
     session_id = "harbor-function-hooks"
 
     outputs = []
-    for index in range(3):
+    for index in range(5):
         outputs.append(
             await pre_tool_use_hook(
                 {
@@ -196,9 +202,10 @@ async def test_function_hooks_process_captured_calls_through_configured_bridge()
             )
         )
 
-    assert outputs[0].get("systemMessage")
-    assert outputs[-1]["hookSpecificOutput"]["permissionDecision"] == "block"
-    assert "repeated 3x" in outputs[-1]["systemMessage"]
+    assert outputs[0] == {}
+    decision = outputs[-1]["hookSpecificOutput"]
+    assert decision["permissionDecision"] == "deny"
+    assert "repeated 5x" in decision["permissionDecisionReason"]
 
     post = await post_tool_use_hook(
         {

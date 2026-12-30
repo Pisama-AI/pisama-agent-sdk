@@ -49,28 +49,40 @@ below uses the `pisama_agent_sdk` import path for existing users; swap in
 
 ### Passive Monitoring (hooks)
 
-Add two lines to your Claude Agent SDK setup:
+Register the hooks in your Claude Agent SDK options:
 
 ```python
+from claude_agent_sdk import ClaudeAgentOptions, HookMatcher
 from pisama_agent_sdk import pre_tool_use_hook, post_tool_use_hook
 
-agent.hooks.pre_tool_use = pre_tool_use_hook
-agent.hooks.post_tool_use = post_tool_use_hook
+options = ClaudeAgentOptions(
+    hooks={
+        "PreToolUse": [HookMatcher(hooks=[pre_tool_use_hook])],
+        "PostToolUse": [HookMatcher(hooks=[post_tool_use_hook])],
+    }
+)
 ```
 
-Every tool call is now checked for failure patterns in real-time (<100ms). If a loop or other issue is detected, the hook returns a blocking signal to stop the agent.
+Every tool call is now checked before it runs. A call that repeats the one before
+it for the fifth time in a row is refused, and the model is told why. The agent
+can carry on with another call. An agent that polls with the same command is
+refused too. To only warn, call `configure_bridge(enable_blocking=False)`.
+
+Before `pisama` 0.8.1 the hooks did not stop calls in the Claude Agent SDK.
 
 ### Active Self-Check
 
 Let the agent verify its own output:
 
 ```python
+import asyncio
+
 from pisama_agent_sdk import check
 
-result = await check(
+result = asyncio.run(check(
     output="The server is healthy based on the metrics.",
-    context={"query": "Is auth-service down?", "sources": [...]},
-)
+    context={"query": "Is auth-service down?", "sources": ["CPU 20%"]},
+))
 if not result["passed"]:
     # result["issues"] describes what went wrong
     print(result["issues"])
@@ -81,11 +93,13 @@ if not result["passed"]:
 Give the agent a tool it can call to self-check:
 
 ```python
+from claude_agent_sdk import ClaudeAgentOptions, SdkMcpTool, create_sdk_mcp_server
 from pisama_agent_sdk import create_check_tool
-from claude_agent_sdk import ClaudeAgentOptions
 
+server = create_sdk_mcp_server("pisama", tools=[SdkMcpTool(**create_check_tool())])
 options = ClaudeAgentOptions(
-    custom_tools=[create_check_tool()],
+    mcp_servers={"pisama": server},
+    allowed_tools=["mcp__pisama__pisama_check"],
 )
 ```
 
@@ -119,6 +133,7 @@ configure_bridge(BridgeConfig(
 Control which tools get checked:
 
 ```python
+import claude_agent_sdk
 from pisama_agent_sdk import PreToolUseHook, HookMatcher
 
 # Only check file and shell tools
@@ -126,7 +141,9 @@ matcher = HookMatcher(
     tool_name_pattern=r"^(Read|Write|Edit|Glob|Grep|Bash|bash|shell)$"
 )
 hook = PreToolUseHook(matcher=matcher)
-agent.hooks.pre_tool_use = hook
+options = claude_agent_sdk.ClaudeAgentOptions(
+    hooks={"PreToolUse": [claude_agent_sdk.HookMatcher(hooks=[hook])]}
+)
 ```
 
 Built-in matchers: `ALL_TOOLS`, `FILE_TOOLS`, `SHELL_TOOLS`, `DANGEROUS_COMMANDS`, `AGENT_TOOLS`.
@@ -136,8 +153,8 @@ Built-in matchers: `ALL_TOOLS`, `FILE_TOOLS`, `SHELL_TOOLS`, `DANGEROUS_COMMANDS
 1. Your agent makes a tool call
 2. `pre_tool_use_hook` converts the call into a Pisama `Span`
 3. Registered detectors run against the span + recent session context
-4. If a failure is detected (e.g., 5th consecutive `Read` of the same file), the hook returns a blocking result
-5. The agent receives the block signal and adjusts its behavior
+4. If a failure is detected (e.g., 5th consecutive `Read` of the same file), the hook refuses the call with `permissionDecision: "deny"`
+5. The model reads the reason and can try something else
 
 Detection runs entirely locally using `pisama-core` detectors. No network calls unless you configure a remote endpoint.
 
