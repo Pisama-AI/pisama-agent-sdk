@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.2] - 2026-12-31
+
+### Fixed
+
+- The hooks stop a call in the Claude Agent SDK. They answered `block`, which
+  the SDK rejects, so the call ran anyway. The fix is in `pisama` 0.8.1, which
+  this version requires. The fifth identical call in a row is refused, and the
+  agent can carry on with another call.
+- The README registers the hooks and the check tool the way the SDK expects.
+  `agent.hooks` and `custom_tools` do not exist there.
+
 ## [0.4.1] - 2026-09-08
 
 ### Fixed

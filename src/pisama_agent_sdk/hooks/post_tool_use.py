@@ -6,7 +6,9 @@ The real implementation lives in
     from pisama_agent_sdk.hooks import post_tool_use_hook
 
     # Register with Claude Agent SDK
-    agent.hooks.post_tool_use = post_tool_use_hook
+    options = ClaudeAgentOptions(
+        hooks={"PostToolUse": [HookMatcher(hooks=[post_tool_use_hook])]}
+    )
 """
 
 from pisama.agents.hooks.post_tool_use import PostToolUseHook, post_tool_use_hook

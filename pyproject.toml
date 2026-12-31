@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pisama-agent-sdk"
-version = "0.4.1"
+version = "0.4.2"
 description = "ATIF trace adapters and real-time failure hooks for agent runtimes (thin shim onto pisama.agents)"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -24,7 +24,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "pisama>=0.6.0",
+    "pisama>=0.8.1",
 ]
 
 [project.optional-dependencies]
