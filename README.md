@@ -59,9 +59,14 @@ options = ClaudeAgentOptions(
     hooks={
         "PreToolUse": [HookMatcher(hooks=[pre_tool_use_hook])],
         "PostToolUse": [HookMatcher(hooks=[post_tool_use_hook])],
+        "PostToolUseFailure": [HookMatcher(hooks=[post_tool_use_hook])],
     }
 )
 ```
+
+The SDK reports a tool that failed only to `PostToolUseFailure`. The hooks don't upload
+the run and don't see how it ended: the SDK says that in its `ResultMessage`
+(`error_max_turns`, for example).
 
 Every tool call is now checked before it runs. A call that repeats the one before
 it for the fifth time in a row is refused, and the model is told why. The agent
