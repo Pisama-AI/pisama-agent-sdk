@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.3] - Unreleased
+
+### Deprecated
+
+- Last version. The package is retired: use `pisama.agents` from
+  `pip install "pisama[agents]"`. No code changes.
+
 ## [0.4.2] - 2026-12-31
 
 ### Fixed
