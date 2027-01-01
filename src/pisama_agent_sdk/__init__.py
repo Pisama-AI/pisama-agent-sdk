@@ -1,6 +1,6 @@
 """Pisama Agent SDK Integration.
 
-Thin, forever-forwarding shim over :mod:`pisama.agents` (part of the
+Retired, no new versions. Thin shim over :mod:`pisama.agents` (part of the
 ``pisama`` base package, ``pip install pisama>=0.8.1``). The
 implementation that used to live in this distribution moved to
 ``pisama-python`` as of pisama-agent-sdk 0.4.0; every module here now
@@ -53,7 +53,7 @@ Claude Agent SDK Custom Tool:
 # package's version. Keep this literal in lockstep with `[project]
 # version` in pyproject.toml -- the `package` CI job asserts they match
 # on every build.
-__version__ = "0.4.2"
+__version__ = "0.4.3"
 
 # Hook functions (primary API)
 # ATIF (Harbor) trajectory analysis
